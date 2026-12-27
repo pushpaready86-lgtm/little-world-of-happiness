@@ -281,8 +281,8 @@ export function CharanAvatar3D({
 
             {/* Charan's REAL feathered face portrait mapped seamlessly onto the front */}
             {faceTex && (
-              <mesh position={[0, 0.275, 0.205]}>
-                <circleGeometry args={[0.178, 32]} />
+              <mesh position={[0, 0.275, 0.224]}>
+                <circleGeometry args={[0.172, 32]} />
                 <meshBasicMaterial map={faceTex} transparent toneMapped={false} />
               </mesh>
             )}

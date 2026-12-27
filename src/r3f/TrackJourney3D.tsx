@@ -6,6 +6,13 @@ import type { RevealMechanic, SceneItem } from '../types';
 import { Charan3D } from './Charan3D';
 import { ProceduralTrain3D } from './ProceduralTrain3D';
 import { NormalizedGLB } from './NormalizedGLB';
+import {
+  Fireflies3D,
+  MeadowField3D,
+  MistBands3D,
+  SkyDome3D,
+  WaterPlane3D,
+} from './WorldAtmosphere3D';
 
 interface TrackJourney3DProps {
   station: SceneItem;
@@ -14,13 +21,16 @@ interface TrackJourney3DProps {
   onArrived: () => void;
 }
 
-const STATION_PALETTES: Record<number, { bg: string; fog: string; accent: string; track: string }> = {
-  1: { bg: '#26183d', fog: '#382252', accent: '#ffe29a', track: '#e6bf7a' },
-  2: { bg: '#102642', fog: '#1a385c', accent: '#9be7ff', track: '#b8e0f5' },
-  3: { bg: '#2c142e', fog: '#401e3d', accent: '#ffc2d9', track: '#f5b8c9' },
-  4: { bg: '#0c1f36', fog: '#132e4c', accent: '#ffe5a3', track: '#8fe6db' },
-  5: { bg: '#301e4a', fog: '#4d2c66', accent: '#ffcf9e', track: '#f5cf7b' },
-  6: { bg: '#0f1030', fog: '#1b1d4a', accent: '#99f2e6', track: '#c499ff' },
+const STATION_PALETTES: Record<
+  number,
+  { top: string; horizon: string; ground: string; accent: string; track: string; grass?: string; petal?: boolean; isWater?: boolean }
+> = {
+  1: { top: '#2b1d4e', horizon: '#f2a65a', ground: '#3f5a3a', accent: '#ffe29a', track: '#e6bf7a', grass: '#6f9448' },
+  2: { top: '#10264f', horizon: '#6fb0d8', ground: '#1d4a6e', accent: '#9be7ff', track: '#b8e0f5', isWater: true },
+  3: { top: '#2a1238', horizon: '#d77fa8', ground: '#3b2740', accent: '#ffc2d9', track: '#f5b8c9', grass: '#c97ba0', petal: true },
+  4: { top: '#060d2a', horizon: '#3b5f96', ground: '#13324f', accent: '#ffe5a3', track: '#8fe6db', isWater: true },
+  5: { top: '#55528f', horizon: '#ffc1a8', ground: '#5e4c78', accent: '#ffcf9e', track: '#f5cf7b' },
+  6: { top: '#04061a', horizon: '#3a2b66', ground: '#2a2f45', accent: '#99f2e6', track: '#c499ff', grass: '#4a5570' },
 };
 
 function StationRevealProp3D({ mechanic }: { mechanic?: RevealMechanic }) {
@@ -56,8 +66,8 @@ function StationRevealProp3D({ mechanic }: { mechanic?: RevealMechanic }) {
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (bookCoverL.current && bookCoverR.current) {
-      bookCoverL.current.rotation.z = 0.35 + Math.sin(t * 1.4) * 0.14;
-      bookCoverR.current.rotation.z = -0.35 - Math.sin(t * 1.4) * 0.14;
+      bookCoverL.current.rotation.z = -0.32 - Math.sin(t * 1.4) * 0.08;
+      bookCoverR.current.rotation.z = 0.32 + Math.sin(t * 1.4) * 0.08;
     }
     if (orbsRef.current) {
       orbsRef.current.rotation.y = t * 0.48;
@@ -79,21 +89,34 @@ function StationRevealProp3D({ mechanic }: { mechanic?: RevealMechanic }) {
   switch (mechanic) {
     case 'book':
       return (
-        <Float speed={1.8} floatIntensity={0.45}>
-          <group position={[1.45, 2.45, 0.2]} rotation={[0.35, -0.3, 0]}>
+        <Float speed={1.6} floatIntensity={0.32}>
+          <group position={[2.25, 2.35, 0.35]} rotation={[0.48, -0.32, 0]}>
+            {/* Leather spine binding */}
+            <mesh position={[0, -0.04, 0]}>
+              <boxGeometry args={[0.16, 0.14, 1.98]} />
+              <meshStandardMaterial color="#5c2d1f" roughness={0.6} />
+            </mesh>
             <group ref={bookCoverL}>
-              <mesh position={[-0.78, 0, 0]}>
-                <boxGeometry args={[1.55, 0.1, 1.95]} />
-                <meshStandardMaterial color="#fff5d9" emissive="#d4a657" emissiveIntensity={0.5} metalness={0.25} />
+              <mesh position={[-0.74, 0, 0]}>
+                <boxGeometry args={[1.42, 0.08, 1.88]} />
+                <meshStandardMaterial color="#f5e6c4" emissive="#9c7332" emissiveIntensity={0.18} roughness={0.65} />
+              </mesh>
+              <mesh position={[-0.74, -0.055, 0]}>
+                <boxGeometry args={[1.5, 0.04, 1.96]} />
+                <meshStandardMaterial color="#6e3626" metalness={0.3} roughness={0.5} />
               </mesh>
             </group>
             <group ref={bookCoverR}>
-              <mesh position={[0.78, 0, 0]}>
-                <boxGeometry args={[1.55, 0.1, 1.95]} />
-                <meshStandardMaterial color="#fff5d9" emissive="#d4a657" emissiveIntensity={0.5} metalness={0.25} />
+              <mesh position={[0.74, 0, 0]}>
+                <boxGeometry args={[1.42, 0.08, 1.88]} />
+                <meshStandardMaterial color="#f5e6c4" emissive="#9c7332" emissiveIntensity={0.18} roughness={0.65} />
+              </mesh>
+              <mesh position={[0.74, -0.055, 0]}>
+                <boxGeometry args={[1.5, 0.04, 1.96]} />
+                <meshStandardMaterial color="#6e3626" metalness={0.3} roughness={0.5} />
               </mesh>
             </group>
-            <Sparkles count={55} scale={3.8} size={4.2} speed={0.55} color="#ffe29a" />
+            <Sparkles count={45} scale={3.6} size={3.6} speed={0.5} color="#ffe29a" />
           </group>
         </Float>
       );
@@ -338,50 +361,122 @@ export function TrackJourney3D({
 
   return (
     <group key={`${station.id}-${isTraveling ? 'travel' : 'arrive'}`}>
-      <color attach="background" args={[palette.bg]} />
-      <fog attach="fog" args={[palette.fog, 14, 54]} />
+      <SkyDome3D top={palette.top} horizon={palette.horizon} />
+      <fog attach="fog" args={[palette.horizon, 16, 62]} />
 
-      <ambientLight intensity={0.82} color="#ece4ff" />
-      <directionalLight position={[-5, 10, 8]} intensity={1.2} color={palette.accent} />
+      <ambientLight intensity={0.86} color="#f5eaff" />
+      <directionalLight position={[-5, 10, 8]} intensity={1.35} color={palette.accent} />
       <pointLight position={[0, 4, 2]} intensity={20} distance={26} color={palette.accent} />
 
-      <Stars radius={55} depth={35} count={1800} factor={3.2} saturation={0.45} fade speed={0.5} />
+      <Stars radius={60} depth={35} count={1800} factor={3.2} saturation={0.45} fade speed={0.5} />
       <Sparkles count={95} scale={[18, 8, 16]} size={3.0} speed={0.35} color={palette.accent} />
-
-      {/* Glowing Curved Rail Spine + Wooden Sleepers */}
-      <mesh>
-        <tubeGeometry args={[curve, 64, 0.14, 8, false]} />
-        <meshStandardMaterial color={palette.track} metalness={0.85} roughness={0.22} />
-      </mesh>
-      {sleepers.map((s, idx) => (
-        <mesh key={idx} position={s.pos} quaternion={s.quat}>
-          <boxGeometry args={[1.35, 0.08, 0.22]} />
-          <meshStandardMaterial color="#3c261d" roughness={0.82} />
-        </mesh>
-      ))}
+      <MistBands3D color={palette.horizon} seed={station.id + 5} />
+      <Fireflies3D
+        count={palette.petal ? 65 : 42}
+        color={palette.petal ? '#ffc2dc' : palette.accent}
+        seed={station.id * 7}
+        fallSpeed={palette.petal ? 0.55 : 0}
+      />
 
       {isTraveling ? (
-        <group ref={trainRef}>
-          <ProceduralTrain3D moving scale={0.54} />
-          {/* Moving Charan clearly visible waving above the train observation deck! */}
-          <Charan3D
-            pose="wave"
-            position={[1.95, 1.65, 0.5]}
-            scale={0.48}
-            showShadow={false}
-          />
-        </group>
+        <>
+          {/* Glowing Curved Rail Spine + Wooden Sleepers */}
+          <mesh>
+            <tubeGeometry args={[curve, 64, 0.14, 8, false]} />
+            <meshStandardMaterial color={palette.track} metalness={0.85} roughness={0.22} />
+          </mesh>
+          {sleepers.map((s, idx) => (
+            <mesh key={idx} position={s.pos} quaternion={s.quat}>
+              <boxGeometry args={[1.35, 0.08, 0.22]} />
+              <meshStandardMaterial color="#3c261d" roughness={0.82} />
+            </mesh>
+          ))}
+
+          {/* Full 3-Part Real 3D Steam Express (Locomotive + 2 Passenger Coaches!) */}
+          <group ref={trainRef}>
+            <ProceduralTrain3D moving includeCoaches scale={0.46} />
+            {/* Moving Charan clearly visible waving near the observation deck */}
+            <Charan3D
+              pose="wave"
+              position={[1.9, 1.55, 0.65]}
+              scale={0.44}
+              showShadow={false}
+            />
+          </group>
+        </>
       ) : (
         <>
-          {/* Shimmering reflective station ground / lake */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
-            <circleGeometry args={[12.5, 40]} />
-            <meshStandardMaterial
-              color={station.id === 4 ? '#153a5c' : '#2b1e44'}
-              roughness={station.id === 4 ? 0.14 : 0.52}
-              metalness={station.id === 4 ? 0.8 : 0.24}
+          {/* Claude's Fresnel Mirror Water (Stations 2 & 4) OR Meadow Ground */}
+          {palette.isWater ? (
+            <WaterPlane3D
+              width={180}
+              height={180}
+              y={-0.38}
+              deep={palette.ground}
+              shine={palette.horizon}
             />
+          ) : (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.22, 0]}>
+              <planeGeometry args={[160, 160]} />
+              <meshStandardMaterial color={palette.ground} roughness={0.88} />
+            </mesh>
+          )}
+          {palette.grass && (
+            <MeadowField3D
+              count={1100}
+              color={palette.grass}
+              seed={station.id * 11}
+              area={[-15, 15, -12, 9]}
+              clearFn={(x, z) => (z > -4.6 && z < 2.8 && Math.abs(x) < 9.5)}
+            />
+          )}
+
+          {/* Stone Station Platform & Glowing Golden Safety Edge */}
+          <mesh position={[0, -0.1, 0.6]} receiveShadow>
+            <boxGeometry args={[16, 0.24, 4.2]} />
+            <meshStandardMaterial color="#6e5c78" roughness={0.6} metalness={0.18} />
           </mesh>
+          <mesh position={[0, 0.03, -1.42]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[16, 0.14]} />
+            <meshBasicMaterial color="#ffe29a" toneMapped={false} />
+          </mesh>
+
+          {/* Twin Metallic Station Rails + Sleepers right behind the platform */}
+          {[-2.35, -3.55].map((rz) => (
+            <mesh key={rz} position={[0, -0.12, rz]}>
+              <boxGeometry args={[52, 0.08, 0.1]} />
+              <meshStandardMaterial color="#c9b8d4" metalness={0.85} roughness={0.24} />
+            </mesh>
+          ))}
+          {Array.from({ length: 34 }, (_, idx) => (
+            <mesh key={idx} position={[-16.5 + idx * 1.0, -0.18, -2.95]}>
+              <boxGeometry args={[0.24, 0.06, 1.65]} />
+              <meshStandardMaterial color="#3c261d" roughness={0.82} />
+            </mesh>
+          ))}
+
+          {/* Real 3D Steam Express Parked at the Station with Open Sliding Boarding Doors! */}
+          <ProceduralTrain3D
+            position={[-2.4, -0.12, -2.95]}
+            moving={false}
+            doorsOpen
+            includeCoaches
+            scale={0.68}
+          />
+
+          {/* Victorian Platform Lamps */}
+          <Suspense fallback={null}>
+            {[-5.6, 5.6].map((lx) => (
+              <NormalizedGLB
+                key={lx}
+                url="/models/victorian-lamp.glb"
+                targetSize={3.6}
+                position={[lx, 0.02, -0.85]}
+                emissiveTint="#ffcf78"
+                emissiveIntensity={0.22}
+              />
+            ))}
+          </Suspense>
 
           <StationRevealProp3D mechanic={station.revealMechanic} />
 
@@ -389,8 +484,8 @@ export function TrackJourney3D({
           <Charan3D
             key={`arrived-${station.id}`}
             pose={station.pose}
-            walkFrom={[-4.5, 1.38, 1.6]}
-            walkTo={[-1.95, 1.38, 1.5]}
+            walkFrom={[-4.5, 1.42, 1.55]}
+            walkTo={[-1.95, 1.42, 1.45]}
             walkSpeed={0.52}
             scale={1.02}
             walking

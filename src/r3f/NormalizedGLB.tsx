@@ -11,10 +11,11 @@ interface NormalizedGLBProps {
   alignBottom?: boolean;
   emissiveTint?: string;
   emissiveIntensity?: number;
+  fallback?: ReactNode;
 }
 
 class LocalModelBoundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; fallback?: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -25,7 +26,7 @@ class LocalModelBoundary extends Component<
     // Isolate a single failed GLB so the rest of the 3D world keeps running.
   }
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
   }
 }
 
@@ -90,7 +91,7 @@ function NormalizedGLBInner({
  */
 export function NormalizedGLB(props: NormalizedGLBProps) {
   return (
-    <LocalModelBoundary>
+    <LocalModelBoundary fallback={props.fallback}>
       <NormalizedGLBInner {...props} />
     </LocalModelBoundary>
   );

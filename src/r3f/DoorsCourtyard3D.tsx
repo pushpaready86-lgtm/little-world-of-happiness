@@ -4,6 +4,7 @@ import { Sparkles, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import { CharanAvatar3D, type CharanAnimMode } from './CharanAvatar3D';
 import { NormalizedGLB } from './NormalizedGLB';
+import { Fireflies3D, MeadowField3D, SkyDome3D, WaterPlane3D } from './WorldAtmosphere3D';
 
 interface DoorsCourtyard3DProps {
   doorsOpening: boolean;
@@ -30,7 +31,6 @@ export function DoorsCourtyard3D({
   const rightDoorRef = useRef<THREE.Group>(null);
   const charanWrapRef = useRef<THREE.Group>(null);
   const beamRef = useRef<THREE.Mesh>(null);
-  const petalsRef = useRef<THREE.Points>(null);
 
   const progressRef = useRef(0);
   const firedRef = useRef(false);
@@ -47,31 +47,9 @@ export function DoorsCourtyard3D({
     []
   );
 
-  const petalPositions = useMemo(() => {
-    const count = 100;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 18;
-      arr[i * 3 + 1] = Math.random() * 9;
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 14 + 2;
-    }
-    return arr;
-  }, []);
-
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
-
-    if (petalsRef.current) {
-      const attr = petalsRef.current.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < 100; i++) {
-        let y = attr.getY(i) - dt * 0.45;
-        let x = attr.getX(i) + Math.sin(t + i) * dt * 0.2;
-        if (y < 0.1) y = 9;
-        attr.setXY(i, x, y);
-      }
-      attr.needsUpdate = true;
-    }
 
     if (inNameEntry) {
       camera.position.lerp(new THREE.Vector3(0.3, 1.95, 5.4), dt * 2.5);
@@ -168,33 +146,29 @@ export function DoorsCourtyard3D({
 
   return (
     <group>
-      <color attach="background" args={['#181030']} />
-      <fog attach="fog" args={['#241645', 14, 44]} />
+      <SkyDome3D top="#5e4b8a" horizon="#f4a87e" />
+      <fog attach="fog" args={['#5e466e', 16, 48]} />
 
-      <ambientLight intensity={0.95} color="#e6d6ff" />
-      <directionalLight position={[-6, 12, 9]} intensity={1.45} color="#ffd4eb" />
+      <ambientLight intensity={0.95} color="#ffece0" />
+      <directionalLight position={[-6, 12, 9]} intensity={1.55} color="#ffd8b5" />
       <pointLight position={[0, 3.4, -0.4]} intensity={36} distance={26} color="#ffe099" />
       <pointLight position={[-4.5, 3.4, 4.6]} intensity={16} distance={16} color="#ffc978" />
       <pointLight position={[4.5, 3.4, 4.6]} intensity={16} distance={16} color="#ffc978" />
 
-      <Stars radius={50} depth={30} count={1800} factor={3.4} saturation={0.45} fade speed={0.5} />
+      <Stars radius={60} depth={30} count={1200} factor={3.2} saturation={0.45} fade speed={0.4} />
       <Sparkles count={110} scale={[18, 9, 16]} size={3.2} speed={0.35} color="#ffe8a8" />
+      <Fireflies3D count={48} color="#ffe39a" seed={11} />
 
-      <points ref={petalsRef}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[petalPositions, 3]} />
-        </bufferGeometry>
-        <pointsMaterial color="#ffc4de" size={0.18} transparent opacity={0.85} depthWrite={false} />
-      </points>
+      <Fireflies3D count={55} color="#ffc4de" seed={23} fallSpeed={0.42} />
 
       {/* Reflective Courtyard Cobble Floor & Gold-Bordered Path */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 2]}>
-        <planeGeometry args={[44, 44]} />
-        <meshStandardMaterial color="#2b1e42" roughness={0.44} metalness={0.28} />
+        <planeGeometry args={[48, 48]} />
+        <meshStandardMaterial color="#4b3a4f" roughness={0.62} metalness={0.18} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 5.2]}>
         <planeGeometry args={[3.6, 14]} />
-        <meshStandardMaterial color="#46315e" roughness={0.36} metalness={0.32} />
+        <meshStandardMaterial color="#6e4b62" roughness={0.38} metalness={0.28} />
       </mesh>
       {[-1.9, 1.9].map((x) => (
         <mesh key={x} position={[x, 0.08, 5.2]}>
@@ -202,6 +176,29 @@ export function DoorsCourtyard3D({
           <meshStandardMaterial color="#d4a657" metalness={0.85} roughness={0.22} />
         </mesh>
       ))}
+
+      {/* Twin Fresnel Mirror Reflecting Pools flanking the courtyard path */}
+      {[-3.4, 3.4].map((px) => (
+        <WaterPlane3D
+          key={px}
+          x={px}
+          y={0.025}
+          z={5.4}
+          width={2.1}
+          height={9.5}
+          deep="#2b2350"
+          shine="#ffc79a"
+        />
+      ))}
+
+      {/* Lush Instanced Meadow bordering the courtyard */}
+      <MeadowField3D
+        count={1200}
+        color="#6a8f4c"
+        seed={21}
+        area={[-13, 13, 0.4, 11]}
+        clearFn={(x) => Math.abs(x) < 4.7}
+      />
 
       {/* Grand Carved Stone Steps */}
       <mesh position={[0, 0.11, 1.15]}>
@@ -226,14 +223,15 @@ export function DoorsCourtyard3D({
         <boxGeometry args={[6.2, 0.95, 1.22]} />
         <meshStandardMaterial color="#5c4775" roughness={0.52} />
       </mesh>
-      <mesh position={[0, 5.75, 0.64]}>
-        <octahedronGeometry args={[0.42, 0]} />
+      {/* Golden Ornamental Archway Crest (cleanly avoids overlapping HTML header) */}
+      <mesh position={[0, 5.65, 0.65]} rotation={[0, 0, Math.PI / 4]}>
+        <octahedronGeometry args={[0.3, 0]} />
         <meshStandardMaterial
           color="#ffe099"
           metalness={0.9}
           roughness={0.18}
-          emissive="#a67222"
-          emissiveIntensity={0.45}
+          emissive="#c48a28"
+          emissiveIntensity={0.35}
         />
       </mesh>
 
@@ -243,8 +241,13 @@ export function DoorsCourtyard3D({
         <meshBasicMaterial color="#ffe7a8" toneMapped={false} />
       </mesh>
 
-      {/* Golden Volumetric Light Cone */}
-      <mesh ref={beamRef} position={[0, 2.1, 2.6]} rotation={[Math.PI / 2, 0, 0]}>
+      {/* Golden Volumetric Light Cone — only pours out once doors swing open */}
+      <mesh
+        ref={beamRef}
+        visible={doorsOpening || inNameEntry}
+        position={[0, 2.1, 2.6]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
         <coneGeometry args={[3.1, 6.8, 24, 1, true]} />
         <meshBasicMaterial
           color="#ffdf94"

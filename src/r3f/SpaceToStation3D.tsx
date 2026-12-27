@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CharanAvatar3D } from './CharanAvatar3D';
 import { ProceduralTrain3D } from './ProceduralTrain3D';
 import { NormalizedGLB } from './NormalizedGLB';
+import { Fireflies3D, MistBands3D, SkyDome3D, StarDust3D } from './WorldAtmosphere3D';
 
 interface SpaceToStation3DProps {
   reducedMotion: boolean;
@@ -79,30 +80,20 @@ export function SpaceToStation3D({ reducedMotion }: SpaceToStation3DProps) {
 
   return (
     <group>
-      <color attach="background" args={['#0d0924']} />
-      <fog attach="fog" args={['#1d1542', 20, 72]} />
+      <SkyDome3D top="#0b0926" horizon="#7b589c" />
+      <fog attach="fog" args={['#2b1e4a', 22, 78]} />
 
-      <ambientLight intensity={0.85} color="#dfd0ff" />
-      <directionalLight position={[-6, 14, 10]} intensity={1.35} color="#ffd4eb" />
+      <ambientLight intensity={0.88} color="#e6d8ff" />
+      <directionalLight position={[-6, 14, 10]} intensity={1.45} color="#ffd8ec" />
       <pointLight position={[0, 5.2, 3.8]} intensity={32} distance={30} color="#ffd98a" />
       <pointLight position={[-6, 4.0, 4.0]} intensity={14} distance={18} color="#ffc978" />
       <pointLight position={[6, 4.0, 4.0]} intensity={14} distance={18} color="#ffc978" />
 
       <Stars radius={65} depth={45} count={2400} factor={3.6} saturation={0.5} fade speed={0.8} />
+      <StarDust3D count={300} spread={[70, 24, 50]} color="#ffe9c2" size={0.14} y={11} spin={0.01} />
       <Sparkles count={130} scale={[26, 12, 22]} size={3.2} speed={0.4} color="#ffe29a" />
-
-      {/* Layered glowing twilight clouds */}
-      {[12, 8.5].map((cy, idx) => (
-        <mesh key={cy} position={[0, cy, 14 - idx * 5]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[52, 28]} />
-          <meshBasicMaterial
-            color={idx === 0 ? '#7856ad' : '#f5c2d9'}
-            transparent
-            opacity={0.12}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
+      <Fireflies3D count={45} color="#ffe29a" seed={17} />
+      <MistBands3D color="#b388cf" seed={9} />
 
       {/* Main Grand Railway Station Building behind the platform */}
       <group position={[0, 0, 6.8]}>

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Float, Sparkles, Stars, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { CharanAvatar3D } from './CharanAvatar3D';
+import { SkyDome3D, StarDust3D, WaterPlane3D } from './WorldAtmosphere3D';
 
 interface Finale3DProps {
   replaySeed: number;
@@ -159,14 +160,16 @@ export function Finale3D({
 
   return (
     <group key={replaySeed}>
-      <color attach="background" args={[skyHex]} />
-      <fog attach="fog" args={[skyHex, 18, 60]} />
+      <SkyDome3D top="#050417" horizon={skyHex === '#0b0822' ? '#2c1f5c' : skyHex} />
+      <fog attach="fog" args={['#1a1438', 18, 62]} />
 
       <ambientLight intensity={0.85} color="#f3e8ff" />
       <pointLight position={[0, 4.8, 4]} intensity={28} distance={30} color="#ffe29a" />
 
       <Stars radius={60} depth={35} count={2400} factor={3.6} saturation={0.5} fade speed={0.85} />
+      <StarDust3D count={400} spread={[70, 26, 40]} color="#fff5d6" size={0.14} y={12} spin={0.012} />
       <Sparkles count={130} scale={[20, 11, 14]} size={3.4} speed={0.5} color="#ffe29a" />
+      <WaterPlane3D width={180} height={180} y={-2.6} deep="#0b0820" shine="#58468a" />
 
       {/* 8-Burst Vibrant 3D Particle Fireworks */}
       <points ref={pointsRef}>

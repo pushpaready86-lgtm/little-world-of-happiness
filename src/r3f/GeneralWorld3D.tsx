@@ -1,6 +1,7 @@
 import { Float, Sparkles, Stars } from '@react-three/drei';
 import type { AvatarPose, GeneralThemePalette } from '../types';
 import { Charan3D } from './Charan3D';
+import { Fireflies3D, MistBands3D, SkyDome3D, WaterPlane3D } from './WorldAtmosphere3D';
 
 interface GeneralWorld3DProps {
   pose: AvatarPose;
@@ -16,8 +17,8 @@ export function GeneralWorld3D({ pose, theme }: GeneralWorld3DProps) {
 
   return (
     <group>
-      <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 14, 48]} />
+      <SkyDome3D top={skyColor} horizon={theme.secondaryHex} />
+      <fog attach="fog" args={[skyColor, 16, 54]} />
 
       <ambientLight intensity={0.85} color="#f5efff" />
       <directionalLight position={[-4, 8, 8]} intensity={1.15} color={theme.secondaryHex} />
@@ -25,6 +26,9 @@ export function GeneralWorld3D({ pose, theme }: GeneralWorld3DProps) {
 
       <Stars radius={55} depth={30} count={1500} factor={3.2} fade speed={0.6} />
       <Sparkles count={95} scale={[16, 8, 14]} size={3.2} speed={0.4} color={theme.particleHex} />
+      <Fireflies3D count={40} color={theme.particleHex} seed={33} />
+      <MistBands3D color={theme.secondaryHex} seed={19} />
+      <WaterPlane3D width={180} height={180} y={-0.38} deep={skyColor} shine={theme.secondaryHex} />
 
       {/* Glowing floating orbs matching the name's deterministic palette */}
       {[
