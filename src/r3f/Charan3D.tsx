@@ -9,6 +9,7 @@ interface Charan3DProps {
   position?: [number, number, number];
   scale?: number;
   walking?: boolean;
+  celebrating?: boolean;
   billboard?: boolean;
   showShadow?: boolean;
   showAura?: boolean;
@@ -47,24 +48,23 @@ function loadTextureSafe(
       onLoaded(tex);
     },
     undefined,
-    () => {
-      onError();
-    }
+    () => onError()
   );
 }
 
 /**
- * Bulletproof HD-2D Cinematic Charan rig:
- * - Uses safe cached TextureLoader (NEVER throws to WebGLErrorBoundary!)
- * - Automatic fallback to 'wave' pose if another pose fails to load
- * - Always-visible Y-axis camera billboard + golden rim aura
- * - Smooth 3D waypoint walking + bobbing stride animation
+ * Upgraded Moving HD-2D Cinematic Charan Rig:
+ * - Natural rhythmic stride cycle (squash-and-stretch + forward lean + hip sway)
+ * - Synchronized expanding golden footstep dust ripple rings on the ground
+ * - Dynamic breathing ground shadow pulse
+ * - Safe cached TextureLoader (never crashes the 3D Canvas)
  */
 export function Charan3D({
   pose = 'wave',
   position = [0, 1.15, 0],
   scale = 1,
   walking = false,
+  celebrating = false,
   billboard = true,
   showShadow = true,
   showAura = true,
@@ -76,6 +76,8 @@ export function Charan3D({
   const { camera } = useThree();
   const groupRef = useRef<THREE.Group>(null);
   const spriteRef = useRef<THREE.Mesh>(null);
+  const shadowRef = useRef<THREE.Mesh>(null);
+  const rippleRef = useRef<THREE.Mesh>(null);
   const walkProgressRef = useRef(0);
   const [texture, setTexture] = useState<THREE.Texture | null>(
     () => textureCache.get(POSE_URLS[pose]) ?? textureCache.get(POSE_URLS.wave) ?? null
@@ -83,9 +85,8 @@ export function Charan3D({
 
   useEffect(() => {
     let active = true;
-    const primaryUrl = POSE_URLS[pose];
     loadTextureSafe(
-      primaryUrl,
+      POSE_URLS[pose],
       (tex) => {
         if (active) setTexture(tex);
       },
@@ -96,9 +97,7 @@ export function Charan3D({
             (fallbackTex) => {
               if (active) setTexture(fallbackTex);
             },
-            () => {
-              // Keep running silently without crashing the 3D Canvas
-            }
+            () => {}
           );
         }
       }
@@ -131,12 +130,47 @@ export function Charan3D({
 
     g.position.x = baseX;
     g.position.z = baseZ;
+
     if (isActivelyWalking) {
-      g.position.y = baseY + Math.abs(Math.sin(t * 7.8)) * 0.16;
-      g.rotation.z = Math.sin(t * 7.8) * 0.05;
+      // Natural stride cycle: double-frequency vertical bounce + subtle squash/stretch + sway
+      const phase = t * 6.8;
+      const step = Math.abs(Math.sin(phase));
+      const squash = 1 + (step - 0.5) * 0.075;
+      const stretchX = 1 - (step - 0.5) * 0.045;
+
+      g.position.y = baseY + step * 0.24;
+      g.rotation.z = Math.sin(phase) * 0.075;
+      g.rotation.x = 0.055; // eager forward walking lean
+      if (spriteRef.current) {
+        spriteRef.current.scale.set(stretchX, squash, 1);
+      }
+      if (shadowRef.current) {
+        const s = 1.05 - step * 0.24;
+        shadowRef.current.scale.set(s, s, 1);
+      }
+      if (rippleRef.current) {
+        const r = (phase % Math.PI) / Math.PI;
+        rippleRef.current.visible = true;
+        rippleRef.current.scale.setScalar(0.65 + r * 1.1);
+        const mat = rippleRef.current.material as THREE.MeshBasicMaterial;
+        mat.opacity = (1 - r) * 0.5;
+      }
+    } else if (celebrating) {
+      const hop = Math.abs(Math.sin(t * 4.2));
+      g.position.y = baseY + hop * 0.2;
+      g.rotation.z = Math.sin(t * 2.4) * 0.055;
+      g.rotation.x = 0;
+      if (spriteRef.current) {
+        spriteRef.current.scale.set(1 - (hop - 0.5) * 0.03, 1 + (hop - 0.5) * 0.05, 1);
+      }
+      if (rippleRef.current) rippleRef.current.visible = false;
     } else {
       g.position.y = baseY + Math.sin(t * 2.1) * 0.05;
-      g.rotation.z = Math.sin(t * 1.15) * 0.018;
+      g.rotation.z = Math.sin(t * 1.15) * 0.02;
+      g.rotation.x = 0;
+      if (spriteRef.current) spriteRef.current.scale.set(1, 1, 1);
+      if (shadowRef.current) shadowRef.current.scale.set(1, 1, 1);
+      if (rippleRef.current) rippleRef.current.visible = false;
     }
 
     if (billboard && spriteRef.current) {
@@ -167,7 +201,7 @@ export function Charan3D({
               <meshBasicMaterial
                 color="#ffe2a8"
                 transparent
-                opacity={0.14}
+                opacity={0.15}
                 depthWrite={false}
                 blending={THREE.AdditiveBlending}
               />
@@ -176,17 +210,39 @@ export function Charan3D({
         </mesh>
       )}
 
+      {/* Ground contact shadow synchronized to stride */}
       {showShadow && (
-        <mesh position={[0, -height * 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh
+          ref={shadowRef}
+          position={[0, -height * 0.45, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
           <circleGeometry args={[0.78 * scale, 24]} />
           <meshBasicMaterial
             color="#0a0414"
             transparent
-            opacity={0.42}
+            opacity={0.44}
             depthWrite={false}
           />
         </mesh>
       )}
+
+      {/* Expanding golden footstep dust ring during walking */}
+      <mesh
+        ref={rippleRef}
+        visible={false}
+        position={[0, -height * 0.44, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <ringGeometry args={[0.45 * scale, 0.62 * scale, 24]} />
+        <meshBasicMaterial
+          color="#ffe29a"
+          transparent
+          opacity={0.45}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
     </group>
   );
 }

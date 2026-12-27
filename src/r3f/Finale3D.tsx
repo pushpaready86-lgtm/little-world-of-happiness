@@ -17,12 +17,15 @@ const FIREWORK_PALETTE = [
   '#c8b6ff',
   '#99f2e6',
   '#fff6d6',
+  '#ff9ec4',
 ];
 
 /**
- * Blender-grade Phase 7:
- * Bold glowing metallic 3D "2027" with colorful 3D particle fireworks behind the text
- * AND Charan standing happily on a glowing moonlit floating dais waving goodbye!
+ * Spectacle New Year 2027 Finale:
+ * - Dramatic 3D scale-in pop + expanding golden shockwave ring
+ * - Rotating dual orbital golden starlight rings behind "2027"
+ * - 8 colorful layered 3D firework bursts + rising golden sky lanterns
+ * - Happy celebrating Charan waving from a glowing moonlit dais!
  */
 export function Finale3D({
   replaySeed,
@@ -31,21 +34,30 @@ export function Finale3D({
 }: Finale3DProps) {
   const { camera } = useThree();
   const pointsRef = useRef<THREE.Points>(null);
+  const titleGroupRef = useRef<THREE.Group>(null);
+  const ring1Ref = useRef<THREE.Mesh>(null);
+  const ring2Ref = useRef<THREE.Mesh>(null);
+  const shockRef = useRef<THREE.Mesh>(null);
+  const lanternsRef = useRef<THREE.Group>(null);
+  const introRef = useRef(0);
+  const fwTimerRef = useRef(0);
 
   const fireworks = useMemo(() => {
-    const bursts = 6;
-    const perBurst = 95;
+    const bursts = 8;
+    const perBurst = 100;
     const total = bursts * perBurst;
     const positions = new Float32Array(total * 3);
     const velocities = new Float32Array(total * 3);
     const colors = new Float32Array(total * 3);
     const centers = [
-      [-6.8, 4.4, -9],
-      [6.8, 4.6, -10],
-      [0.0, 6.2, -11],
-      [-4.6, 1.5, -9.5],
-      [4.8, 1.8, -9.5],
-      [-2.2, 5.2, -10.5],
+      [-7.2, 4.8, -9],
+      [7.2, 5.0, -10],
+      [0.0, 6.6, -11],
+      [-4.8, 1.8, -9.5],
+      [5.0, 2.0, -9.5],
+      [-2.4, 5.6, -10.5],
+      [2.6, 5.4, -10.2],
+      [0.2, 3.2, -9.0],
     ];
 
     for (let b = 0; b < bursts; b++) {
@@ -54,7 +66,7 @@ export function Finale3D({
         const idx = b * perBurst + i;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const speed = 1.8 + Math.random() * 4.0;
+        const speed = 2.0 + Math.random() * 4.4;
         positions[idx * 3] = centers[b][0];
         positions[idx * 3 + 1] = centers[b][1];
         positions[idx * 3 + 2] = centers[b][2];
@@ -69,21 +81,54 @@ export function Finale3D({
     return { positions, velocities, colors, total, centers, perBurst, bursts };
   }, [replaySeed]);
 
-  const timerRef = useRef(0);
-
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
+
+    // Smooth cinematic camera drift
     camera.position.lerp(
-      new THREE.Vector3(Math.sin(t * 0.28) * 0.65, 2.25, 10.8),
+      new THREE.Vector3(Math.sin(t * 0.28) * 0.7, 2.25, 10.6),
       dt * 2
     );
-    camera.lookAt(0, 2.4, -4);
+    camera.lookAt(0, 2.5, -4);
 
+    // Dramatic elastic scale-in pop for 2027
+    introRef.current = Math.min(1, introRef.current + dt * 0.9);
+    const u = introRef.current;
+    const elastic =
+      u === 1 ? 1 : 1 - Math.pow(2, -10 * u) * Math.cos((u * 10 - 0.75) * ((2 * Math.PI) / 3));
+    if (titleGroupRef.current) {
+      titleGroupRef.current.scale.setScalar(Math.max(0.01, elastic));
+    }
+
+    // Expanding golden shockwave ring
+    if (shockRef.current) {
+      const s = 0.6 + ((t * 0.75) % 4.5) * 1.4;
+      shockRef.current.scale.setScalar(s);
+      const mat = shockRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, 0.55 - s * 0.08);
+    }
+
+    // Rotating dual orbital starlight halo rings
+    if (ring1Ref.current && ring2Ref.current) {
+      ring1Ref.current.rotation.z = t * 0.35;
+      ring1Ref.current.rotation.x = Math.sin(t * 0.4) * 0.22;
+      ring2Ref.current.rotation.z = -t * 0.28;
+      ring2Ref.current.rotation.y = t * 0.22;
+    }
+
+    // Gently rising sky lanterns
+    if (lanternsRef.current) {
+      lanternsRef.current.children.forEach((child, i) => {
+        child.position.y = ((t * (0.45 + i * 0.07) + i * 1.4) % 9.5) - 0.8;
+      });
+    }
+
+    // Multi-burst 3D Fireworks
     if (!pointsRef.current || reducedMotion) return;
-    timerRef.current += dt;
-    if (timerRef.current > 3.6) {
-      timerRef.current = 0;
+    fwTimerRef.current += dt;
+    if (fwTimerRef.current > 3.2) {
+      fwTimerRef.current = 0;
       const posAttr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
       for (let b = 0; b < fireworks.bursts; b++) {
         for (let i = 0; i < fireworks.perBurst; i++) {
@@ -102,11 +147,11 @@ export function Finale3D({
 
     const posAttr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < fireworks.total; i++) {
-      const x = posAttr.getX(i) + fireworks.velocities[i * 3] * dt * 0.8;
+      const x = posAttr.getX(i) + fireworks.velocities[i * 3] * dt * 0.85;
       const y =
         posAttr.getY(i) +
-        (fireworks.velocities[i * 3 + 1] - timerRef.current * 0.9) * dt * 0.8;
-      const z = posAttr.getZ(i) + fireworks.velocities[i * 3 + 2] * dt * 0.8;
+        (fireworks.velocities[i * 3 + 1] - fwTimerRef.current * 0.95) * dt * 0.85;
+      const z = posAttr.getZ(i) + fireworks.velocities[i * 3 + 2] * dt * 0.85;
       posAttr.setXYZ(i, x, y, z);
     }
     posAttr.needsUpdate = true;
@@ -115,67 +160,110 @@ export function Finale3D({
   return (
     <group key={replaySeed}>
       <color attach="background" args={[skyHex]} />
-      <fog attach="fog" args={[skyHex, 18, 58]} />
+      <fog attach="fog" args={[skyHex, 18, 60]} />
 
-      <ambientLight intensity={0.82} color="#f3e8ff" />
-      <pointLight position={[0, 4.5, 4]} intensity={24} distance={28} color="#ffe29a" />
+      <ambientLight intensity={0.85} color="#f3e8ff" />
+      <pointLight position={[0, 4.8, 4]} intensity={28} distance={30} color="#ffe29a" />
 
-      <Stars radius={60} depth={35} count={2200} factor={3.6} saturation={0.5} fade speed={0.8} />
-      <Sparkles count={100} scale={[18, 10, 14]} size={3.2} speed={0.45} color="#ffe29a" />
+      <Stars radius={60} depth={35} count={2400} factor={3.6} saturation={0.5} fade speed={0.85} />
+      <Sparkles count={130} scale={[20, 11, 14]} size={3.4} speed={0.5} color="#ffe29a" />
 
-      {/* Colorful 3D Particle Fireworks Bursting Behind Text */}
+      {/* 8-Burst Vibrant 3D Particle Fireworks */}
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[fireworks.positions, 3]} />
           <bufferAttribute attach="attributes-color" args={[fireworks.colors, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.28}
+          size={0.32}
           vertexColors
           transparent
-          opacity={0.96}
+          opacity={0.98}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </points>
 
-      {/* Bold Glowing Metallic 3D "2027" */}
-      <Float speed={1.5} rotationIntensity={0.04} floatIntensity={0.2}>
-        <Text
-          position={[0, 4.25, -1.6]}
-          fontSize={2.45}
-          color="#ffe6a0"
-          anchorX="center"
-          anchorY="middle"
-          outlineWidth={0.055}
-          outlineColor="#6e4214"
-        >
-          2027
-          <meshStandardMaterial
-            color="#ffe599"
-            emissive="#f5b84d"
-            emissiveIntensity={0.9}
-            metalness={0.88}
-            roughness={0.16}
-          />
-        </Text>
-      </Float>
+      {/* Expanding Golden Shockwave Ring */}
+      <mesh ref={shockRef} position={[0, 4.25, -2.4]}>
+        <torusGeometry args={[1.6, 0.055, 12, 64]} />
+        <meshBasicMaterial
+          color="#ffe29a"
+          transparent
+          opacity={0.5}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
 
-      {/* Glowing Moonlit Dais + Happy Waving Charan! */}
-      <mesh position={[-3.3, 0.25, 1.2]} rotation={[0, 0, 0]}>
-        <cylinderGeometry args={[1.15, 1.35, 0.22, 28]} />
+      {/* Dual Rotating Orbital Starlight Rings + Elastic Pop 3D "2027" */}
+      <group ref={titleGroupRef} position={[0, 4.25, -1.6]}>
+        <mesh ref={ring1Ref} position={[0, 0, -0.6]}>
+          <torusGeometry args={[3.15, 0.045, 12, 64]} />
+          <meshBasicMaterial
+            color="#ffe5a3"
+            transparent
+            opacity={0.58}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+        <mesh ref={ring2Ref} position={[0, 0, -0.7]}>
+          <torusGeometry args={[2.65, 0.035, 12, 64]} />
+          <meshBasicMaterial
+            color="#ffb7d5"
+            transparent
+            opacity={0.45}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+
+        <Float speed={1.6} rotationIntensity={0.05} floatIntensity={0.22}>
+          <Text
+            fontSize={2.6}
+            color="#ffe6a0"
+            anchorX="center"
+            anchorY="middle"
+            outlineWidth={0.06}
+            outlineColor="#6e4214"
+          >
+            2027
+            <meshStandardMaterial
+              color="#ffe599"
+              emissive="#f5b84d"
+              emissiveIntensity={0.95}
+              metalness={0.9}
+              roughness={0.14}
+            />
+          </Text>
+        </Float>
+      </group>
+
+      {/* Gently Rising Glowing Sky Lanterns */}
+      <group ref={lanternsRef} position={[0, 0, -3.5]}>
+        {[-6.2, -3.8, 3.8, 6.2].map((x, i) => (
+          <mesh key={i} position={[x, i * 1.4, -i * 0.4]}>
+            <cylinderGeometry args={[0.24, 0.18, 0.56, 12]} />
+            <meshBasicMaterial color="#ffd080" toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Glowing Moonlit Dais + Celebrating Waving Charan! */}
+      <mesh position={[-3.3, 0.25, 1.2]}>
+        <cylinderGeometry args={[1.18, 1.38, 0.24, 28]} />
         <meshStandardMaterial
           color="#3b2959"
-          metalness={0.5}
-          roughness={0.35}
-          emissive="#6e4e9e"
-          emissiveIntensity={0.25}
+          metalness={0.55}
+          roughness={0.32}
+          emissive="#7e5ab5"
+          emissiveIntensity={0.32}
         />
       </mesh>
       <Charan3D
         pose="wave"
         position={[-3.3, 1.48, 1.2]}
-        scale={0.86}
+        scale={0.88}
+        celebrating
       />
     </group>
   );
