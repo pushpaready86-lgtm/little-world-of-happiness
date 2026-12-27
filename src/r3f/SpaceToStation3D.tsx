@@ -2,7 +2,7 @@ import { Suspense, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Sparkles, Stars, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { Charan3D } from './Charan3D';
+import { CharanAvatar3D } from './CharanAvatar3D';
 import { ProceduralTrain3D } from './ProceduralTrain3D';
 import { NormalizedGLB } from './NormalizedGLB';
 
@@ -21,6 +21,7 @@ export function SpaceToStation3D({ reducedMotion }: SpaceToStation3DProps) {
   const { camera } = useThree();
   const progressRef = useRef(0);
   const trainGroupRef = useRef<THREE.Group>(null);
+  const charanStationRef = useRef<THREE.Group>(null);
   const [doorsOpen, setDoorsOpen] = useState(false);
 
   const flyCurve = useMemo(
@@ -47,6 +48,16 @@ export function SpaceToStation3D({ reducedMotion }: SpaceToStation3DProps) {
     // Train rolls forward nose-first (-X) from right (x=22) into the station (x=0)!
     if (trainGroupRef.current) {
       trainGroupRef.current.position.x = 22 - eased * 22;
+    }
+
+    // Smoothly walk Charan across the platform toward the train doors!
+    if (charanStationRef.current) {
+      charanStationRef.current.position.x = THREE.MathUtils.lerp(-4.2, 1.8, eased);
+      charanStationRef.current.rotation.y = THREE.MathUtils.lerp(
+        charanStationRef.current.rotation.y,
+        progressRef.current > 0.78 ? 0 : Math.PI / 2,
+        dt * 6
+      );
     }
 
     if (progressRef.current > 0.78 && !doorsOpen) {
@@ -252,15 +263,10 @@ export function SpaceToStation3D({ reducedMotion }: SpaceToStation3DProps) {
         <ProceduralTrain3D moving={!doorsOpen} doorsOpen={doorsOpen} />
       </group>
 
-      {/* Moving Charan walking smoothly along the platform */}
-      <Charan3D
-        pose="wave"
-        walkFrom={[-4.8, 1.32, 1.85]}
-        walkTo={[2.2, 1.32, 1.5]}
-        walkSpeed={0.28}
-        scale={1.04}
-        walking
-      />
+      {/* Real articulated 3D Charan walking smoothly along the platform toward the train */}
+      <group ref={charanStationRef} position={[-4.2, 0.0, 1.8]} rotation={[0, Math.PI / 2, 0]}>
+        <CharanAvatar3D mode={doorsOpen ? 'wave' : 'walk'} scale={0.95} />
+      </group>
     </group>
   );
 }

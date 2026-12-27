@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Float, Sparkles, Stars, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { Charan3D } from './Charan3D';
+import { CharanAvatar3D } from './CharanAvatar3D';
 
 interface Finale3DProps {
   replaySeed: number;
@@ -259,11 +259,11 @@ export function Finale3D({
           emissiveIntensity={0.32}
         />
       </mesh>
-      <Charan3D
-        pose="wave"
-        position={[-3.3, 1.48, 1.2]}
-        scale={0.88}
-        celebrating
+      <CharanAvatar3D
+        mode="celebrate"
+        position={[-3.3, 0.37, 1.2]}
+        rotationY={0.42}
+        scale={0.96}
       />
     </group>
   );
